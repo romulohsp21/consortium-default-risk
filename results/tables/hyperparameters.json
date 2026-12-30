@@ -1,0 +1,54 @@
+{
+ "1": {
+  "lasso_alpha": 0.0008531678524172815,
+  "hgb": {
+   "learning_rate": 0.03,
+   "max_leaf_nodes": 31,
+   "min_samples_leaf": 50,
+   "max_iter": 200
+  },
+  "hgb_cat": {
+   "learning_rate": 0.03,
+   "max_leaf_nodes": 15,
+   "min_samples_leaf": 50,
+   "max_iter": 200
+  },
+  "best_model": "lasso",
+  "n_train": 10327,
+  "n_test": 1157,
+  "train_target_quarters": [
+   "2016Q2",
+   "2025Q1"
+  ],
+  "test_target_quarters": [
+   "2025Q2",
+   "2026Q1"
+  ]
+ },
+ "4": {
+  "lasso_alpha": 0.0012689610031679235,
+  "hgb": {
+   "learning_rate": 0.03,
+   "max_leaf_nodes": 15,
+   "min_samples_leaf": 20,
+   "max_iter": 200
+  },
+  "hgb_cat": {
+   "learning_rate": 0.03,
+   "max_leaf_nodes": 15,
+   "min_samples_leaf": 50,
+   "max_iter": 200
+  },
+  "best_model": "lasso",
+  "n_train": 9178,
+  "n_test": 1122,
+  "train_target_quarters": [
+   "2017Q1",
+   "2025Q1"
+  ],
+  "test_target_quarters": [
+   "2025Q2",
+   "2026Q1"
+  ]
+ }
+}

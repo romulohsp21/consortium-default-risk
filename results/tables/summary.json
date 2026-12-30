@@ -1,0 +1,79 @@
+{
+ "access_date": "2026-12-30",
+ "checks": {
+  "rows": 120508,
+  "months": 137,
+  "administrators": 194,
+  "duplicates": 0,
+  "identity_max_gap": 220608,
+  "identity_rows_gap_gt1": 438,
+  "negative_counts": 0,
+  "contemp_def_gt_contemp": 3,
+  "noncontemp_def_gt_noncontemp": 2,
+  "inconsistent_rows": 222,
+  "segments": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ]
+ },
+ "hyperparameters": {
+  "1": {
+   "lasso_alpha": 0.0008531678524172815,
+   "hgb": {
+    "learning_rate": 0.03,
+    "max_leaf_nodes": 31,
+    "min_samples_leaf": 50,
+    "max_iter": 200
+   },
+   "hgb_cat": {
+    "learning_rate": 0.03,
+    "max_leaf_nodes": 15,
+    "min_samples_leaf": 50,
+    "max_iter": 200
+   },
+   "best_model": "lasso",
+   "n_train": 10327,
+   "n_test": 1157,
+   "train_target_quarters": [
+    "2016Q2",
+    "2025Q1"
+   ],
+   "test_target_quarters": [
+    "2025Q2",
+    "2026Q1"
+   ]
+  },
+  "4": {
+   "lasso_alpha": 0.0012689610031679235,
+   "hgb": {
+    "learning_rate": 0.03,
+    "max_leaf_nodes": 15,
+    "min_samples_leaf": 20,
+    "max_iter": 200
+   },
+   "hgb_cat": {
+    "learning_rate": 0.03,
+    "max_leaf_nodes": 15,
+    "min_samples_leaf": 50,
+    "max_iter": 200
+   },
+   "best_model": "lasso",
+   "n_train": 9178,
+   "n_test": 1122,
+   "train_target_quarters": [
+    "2017Q1",
+    "2025Q1"
+   ],
+   "test_target_quarters": [
+    "2025Q2",
+    "2026Q1"
+   ]
+  }
+ },
+ "first_month": "2015-01",
+ "last_month": "2026-05"
+}

@@ -1,0 +1,55 @@
+[1/7] download (cached files are reused)
+  137 monthly files (0 downloaded now)
+[2/7] monthly panel + integrity checks
+   {'rows': 120508, 'months': 137, 'administrators': 194, 'duplicates': 0, 'identity_max_gap': 220608, 'identity_rows_gap_gt1': 438, 'negative_counts': 0, 'contemp_def_gt_contemp': 3, 'noncontemp_def_gt_noncontemp': 2, 'inconsistent_rows': 222, 'segments': [1, 2, 3, 4, 5, 6]}
+[3/7] features and targets
+                              step     n
+      cell-quarters, 2015Q1-2026Q1 39479
+            with active quotas > 0 16612
+        contemplated quotas >= 100 14309
+    ... and consistent (design 10) 14220
+    ... and all features available 11892
+h=1: with observed eligible target 11484
+     h=1: train (target <= 2025Q1) 10327
+  h=1: test (target 2025Q2-2026Q1)  1157
+h=4: with observed eligible target 10300
+     h=4: train (target <= 2025Q1)  9178
+  h=4: test (target 2025Q2-2026Q1)  1122
+forecast rows (features at 2026Q1)   292
+[4/7] tune + fit + evaluate out of time
+ horizon       model  rmse_pp   mae_pp  spearman  top_decile_capture  n_test  n_quarters
+       1 persistence 2.244759 1.427764  0.941048            0.881609    1157           4
+       1         ols 2.148814 1.387713  0.945452            0.898276    1157           4
+       1       lasso 2.147659 1.370088  0.946295            0.906609    1157           4
+       1         hgb 2.158150 1.394707  0.943666            0.898276    1157           4
+       1     hgb_cat 2.152811 1.391988  0.943945            0.897989    1157           4
+ horizon       model  rmse_pp   mae_pp  spearman  top_decile_capture  n_test  n_quarters
+       4 persistence 3.318741 2.079944  0.889557            0.823892    1122           4
+       4         ols 3.174576 2.070036  0.892168            0.806650    1122           4
+       4       lasso 3.142602 2.022033  0.896623            0.815579    1122           4
+       4         hgb 3.161399 2.055696  0.888931            0.815579    1122           4
+       4     hgb_cat 3.096101 1.999194  0.895813            0.815579    1122           4
+[5/7] SHAP + permutation importance (h = 1, test set)
+      feature  mean_abs_shap_pp  perm_importance_rmse_pp  perm_importance_sd_pp
+         dr_c          3.912407                 4.428255               0.069979
+      dr_c_l1          1.025767                 1.007835               0.043670
+      dr_c_l4          0.400853                 0.218394               0.019994
+   paid_share          0.225506                 0.115330               0.020982
+pending_share          0.149395                -0.001515               0.008342
+     seg_dr_c          0.093918                 0.003257               0.005012
+        dr_nc          0.090506                 0.006821               0.004255
+    excl_rate          0.080553                 0.029745               0.005515
+[6/7] refit on all observed targets, rank cells for 2026Q2 (features at 2026Q1)
+[7/7] summary
+ horizon       model  rmse_pp   mae_pp  spearman  top_decile_capture  n_test  n_quarters
+       1 persistence 2.244759 1.427764  0.941048            0.881609    1157           4
+       1         ols 2.148814 1.387713  0.945452            0.898276    1157           4
+       1       lasso 2.147659 1.370088  0.946295            0.906609    1157           4
+       1         hgb 2.158150 1.394707  0.943666            0.898276    1157           4
+       1     hgb_cat 2.152811 1.391988  0.943945            0.897989    1157           4
+       4 persistence 3.318741 2.079944  0.889557            0.823892    1122           4
+       4         ols 3.174576 2.070036  0.892168            0.806650    1122           4
+       4       lasso 3.142602 2.022033  0.896623            0.815579    1122           4
+       4         hgb 3.161399 2.055696  0.888931            0.815579    1122           4
+       4     hgb_cat 3.096101 1.999194  0.895813            0.815579    1122           4
+done in 215s

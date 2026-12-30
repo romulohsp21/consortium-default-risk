@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Risco de inadimplência em consórcios</title>
+<meta name="description" content="Previsão fora do tempo da inadimplência dos cotistas contemplados, por administradora e segmento, com dados abertos do Banco Central.">
+<meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"
+  onload="renderMathInElement(document.getElementById('metodologia'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false})"></script>
+<style>
+%%CSS%%
+</style>
+<style>
+/* page-specific chart bits (shared look stays in style.css) */
+.viz { --s1: #257de0; --s2: #f47230; --axis-line: #c2c2c2; }
+@media (prefers-color-scheme: dark) { .viz { --s1: #338ced; --s2: #e76624; --axis-line: #474747; } }
+.chart { position: relative; }
+.chart svg { display: block; touch-action: pan-y; }
+.chart svg text { font: 12px var(--sans); fill: var(--ink-3); font-variant-numeric: tabular-nums; }
+.chart svg text.lab { fill: var(--ink-2); font-weight: 500; }
+.chart .grid { stroke: var(--rule); stroke-width: 1; }
+.chart .base { stroke: var(--axis-line); stroke-width: 1; }
+.chart .diag { stroke: var(--ink-3); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.chart path.series { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .cross { stroke: var(--ink-3); stroke-width: 1; }
+.chart circle.pt { fill: var(--s1); fill-opacity: .45; stroke: var(--surface); stroke-width: 1; }
+.chart circle.pt.on { fill-opacity: 1; stroke: var(--ink); stroke-width: 1.5; }
+.tip { position: absolute; top: 0; left: 0; pointer-events: none; background: var(--surface); border: 1px solid var(--rule);
+  border-radius: 8px; padding: 8px 10px; font-size: 13px; line-height: 1.45; box-shadow: 0 4px 16px rgba(0,0,0,.10); z-index: 3; max-width: 280px; }
+.tip[hidden] { display: none; }
+.tip .t { color: var(--ink-3); font-size: 12px; margin-bottom: 2px; }
+.tip .r { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.tip .r b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.key { display: inline-block; width: 16px; border-top: 2px solid currentColor; vertical-align: middle; flex: none; }
+.key.dash { border-top-style: dashed; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--ink-2); margin: 0 0 6px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.statline { font-size: 14px; color: var(--ink-2); margin: 10px 0 0; font-variant-numeric: tabular-nums; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+@media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
+.cell-head { font-size: 14px; color: var(--ink-2); margin: 4px 0 10px; font-variant-numeric: tabular-nums; }
+.cell-head b { font: 700 26px/1.1 var(--serif); color: var(--accent); }
+select { max-width: 100%; }
+.controls label { min-width: 0; max-width: 100%; }
+#cellSel { width: 100%; }
+ol.steps li { margin-bottom: 6px; }
+.eq { overflow-x: auto; position: relative; }
+li code, p code { overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main class="viz">
+
+<header class="page">
+  <div class="kicker">Machine learning · Consórcio</div>
+  <h1>Risco de inadimplência em consórcios</h1>
+  <p class="lede">Dados públicos do Banco Central sobre cada administradora e segmento conseguem prever a inadimplência
+    dos cotistas contemplados no trimestre seguinte melhor do que repetir a taxa atual? Um pouco: o melhor modelo
+    (%%BEST_PT%%) erra %%GAIN%%% menos que a persistência fora do tempo, e o gradient boosting não supera o modelo linear.</p>
+  <div class="byline">
+    <span>%%AUTHOR%%</span>
+    <span>Atualizado em %%DATE%%</span>
+    <a href="%%GITHUB%%">Código e metodologia no GitHub</a>
+  </div>
+  <nav class="toc" aria-label="Seções">
+    <a href="#paineis">Painéis</a><a href="#como-ler">Como ler</a><a href="#metodologia">Metodologia</a>
+    <a href="#replicar">Como replicar</a><a href="#dados">Dados</a><a href="#limitacoes">Limitações</a>
+    <a href="#referencias">Referências</a>
+  </nav>
+</header>
+
+<section class="kpis" aria-label="Números principais">
+  <div class="kpi"><div class="label">Inadimplência dos contemplados</div>
+    <div class="value" data-kpi="dr">%%DR_LAST%%</div>
+    <div class="note">todos os segmentos, %%LASTQ%%</div></div>
+  <div class="kpi"><div class="label">Erro fora do tempo (RMSE)</div>
+    <div class="value" data-kpi="rmse">%%RMSE_BEST%% vs %%RMSE_PERS%% p.p.</div>
+    <div class="note">%%BEST_PT%% contra persistência, 4 trimestres de teste</div></div>
+  <div class="kpi"><div class="label">Gradient boosting</div>
+    <div class="value" data-kpi="hgb">%%RMSE_HGB%% p.p.</div>
+    <div class="note">não supera o MQO (%%RMSE_OLS%% p.p.); diferença dentro do ruído</div></div>
+</section>
+
+<h2 id="paineis">Painéis</h2>
+
+<div class="panel">
+  <p class="panel-title">Inadimplência dos contemplados ao longo do tempo</p>
+  <p class="panel-sub">Cotas contempladas inadimplentes / cotas contempladas ativas, fim de cada trimestre.</p>
+  <div class="controls"><label>Segmento<select id="segSel"></select></label></div>
+  <div class="legend" id="leg1"></div>
+  <div class="chart" id="c1"></div>
+  <p class="caption">Fonte: Banco Central do Brasil, Consórcios – Banco de dados (Segmentos Consolidados), 1º tri/2015 a %%LASTQ%%.
+    Soma de todas as administradoras, sem filtro de tamanho.</p>
+</div>
+
+<div class="panel">
+  <p class="panel-title">Previsto contra realizado, fora do tempo</p>
+  <p class="panel-sub">Cada ponto é uma administradora × segmento em um trimestre de teste (2º tri/2025 a 1º tri/2026),
+    previsto com dados até o trimestre anterior. Na linha tracejada, a previsão acerta em cheio.</p>
+  <div class="controls"><div class="seg" role="group" aria-label="Modelo" id="modelSeg"></div></div>
+  <div class="chart" id="c2"></div>
+  <p class="statline" id="stat2"></p>
+  <p class="caption">%%N_TEST%% observações de teste; modelos estimados em %%N_TRAIN%% observações com alvo até 1º tri/2025.
+    Fonte: cálculo próprio com dados do Banco Central.</p>
+</div>
+
+<div class="panel">
+  <p class="panel-title">O que move as previsões</p>
+  <p class="panel-sub">Acima, a importância de cada variável no gradient boosting (média do |SHAP|, no teste).
+    Abaixo, a previsão para o 2º tri/2026 de uma administradora × segmento e as cinco variáveis que mais a afastam da média
+    (contribuições exatas do %%BEST_PT%%, o modelo do ranking).</p>
+  <div>
+    <div class="chart" id="c3"></div>
+    <div style="margin-top:18px">
+      <div class="controls"><label>Administradora × segmento (ordem do ranking)<select id="cellSel"></select></label></div>
+      <div class="cell-head" id="cellHead"></div>
+      <div class="chart" id="c4"></div>
+    </div>
+  </div>
+  <p class="caption">Resultado de modelo, não é opinião de crédito. %%N_RANK%% combinações com pelo menos 100 cotas
+    contempladas em %%LASTQ%%. Fonte: cálculo próprio com dados do Banco Central.</p>
+</div>
+
+<h2 id="como-ler">Como ler</h2>
+<p>A inadimplência dos contemplados muda devagar: quem estava acima da média num trimestre quase sempre continua acima no
+  seguinte. Por isso, no segundo painel, os pontos da persistência já ficam colados na diagonal, e os modelos só reduzem o erro
+  de %%RMSE_PERS%% para cerca de %%RMSE_BEST%% p.p. O gradient boosting não ganha do linear, e a variável que mais pesa nele é a
+  própria taxa atual (%%TOP_FEAT%%). A maior utilidade do modelo é ordenar: ele acerta %%CAP_BEST%% do decil mais
+  arriscado de cada trimestre de teste, contra %%CAP_PERS%% da persistência.</p>
+
+<section id="metodologia">
+<h2>Metodologia</h2>
+<h3>Alvo</h3>
+<div class="eq">$$y_{i,s,t+1}=\frac{\text{contempladas inadimplentes}_{i,s,t+1}}{\text{contempladas ativas}_{i,s,t+1}}$$</div>
+<p>Administradora \(i\), segmento \(s\), trimestre seguinte; só entra quem tem ao menos 100 cotas contempladas.</p>
+<h3>Referência ingênua</h3>
+<div class="eq">$$\hat y_{i,s,t+1}=y_{i,s,t}$$</div>
+<p>A persistência repete a taxa de hoje; qualquer modelo precisa ganhar dela.</p>
+<h3>Regressão regularizada (Lasso)</h3>
+<div class="eq">$$\min_{\beta_0,\beta}\ \frac{1}{2n}\sum_{k=1}^{n}\left(y_k-\beta_0-x_k^\top\beta\right)^2+\alpha\sum_{j}|\beta_j|$$</div>
+<p>Dezessete variáveis defasadas (taxa atual e defasagens, exclusão, tamanho, crescimento, vendas, taxa de administração,
+  concentração) mais o segmento; \(\alpha\) escolhido por validação cruzada temporal (um ano por dobra). O MQO é o mesmo modelo
+  com \(\alpha=0\).</p>
+<h3>Explicação do boosting (SHAP)</h3>
+<div class="eq">$$\hat f(x)=\phi_0+\sum_{j}\phi_j(x)$$</div>
+<p>Cada previsão é decomposta em um valor-base mais a contribuição de cada variável; a soma fecha exatamente (verificado no código).</p>
+<p>Teste fora do tempo: treino com alvos até 1º tri/2025 e teste nos quatro trimestres seguintes. Intervalo de 95% por bootstrap
+  de administradoras: boosting − MQO = %%HGB_OLS%% p.p. [%%HGB_OLS_LO%%; %%HGB_OLS_HI%%]; %%BEST_PT%% − persistência =
+  %%BP%% p.p. [%%BP_LO%%; %%BP_HI%%]. A 4 trimestres, %%BEST4_PT%% %%RMSE_BEST4%% p.p. contra %%RMSE_PERS4%% p.p.
+  O desenho foi registrado antes de estimar os modelos (<a href="%%GITHUB%%/blob/main/docs/design.md">design.md</a>).</p>
+
+</section>
+
+<h2 id="replicar">Como replicar</h2>
+<ol class="steps">
+  <li><code>src/download.py</code> baixa os 137 arquivos mensais do Banco Central (jan/2015 a mai/2026) para <code>data/raw/</code>.</li>
+  <li><code>src/panel.py</code> lê o arquivo de segmentos de cada zip, confere as identidades de cotas e monta o painel trimestral.</li>
+  <li><code>src/features.py</code> calcula as variáveis defasadas e o alvo do trimestre seguinte, sem olhar o futuro.</li>
+  <li><code>src/models.py</code> separa treino e teste no tempo, escolhe hiperparâmetros por validação temporal e estima
+    persistência, MQO, Lasso e boosting.</li>
+  <li><code>src/explain.py</code> calcula SHAP e importância por permutação; <code>run_all.py</code> gera o ranking do 2º tri/2026.</li>
+  <li>Rode tudo com <code>python run_all.py</code>, depois <code>python -m pytest -q</code> e <code>python site/build_site.py</code>.</li>
+</ol>
+<p>Tempo estimado: ~1 semana de estudo (o README liga cada passo aos capítulos 3, 5, 6 e 8 do ISLP).</p>
+
+<h2 id="dados">Dados</h2>
+<ul>
+  <li><a href="https://www.bcb.gov.br/fis/consorcios/port/consorcio_banco_de_dados.asp?frame=1">Banco Central do Brasil – Consórcios, Banco de dados</a>:
+    arquivo <code>AAAAMMSegmentos_Consolidados.csv</code> de cada <code>AAAAMMConsorcios.zip</code>, mensal, jan/2015 a mai/2026
+    (%%N_ROWS%% linhas, %%N_ADM%% administradoras, 6 segmentos). Acesso em %%DATE%%.</li>
+  <li>Campos: cotas contempladas, não contempladas, inadimplentes (contempladas e não), excluídas, quitadas, com crédito pendente,
+    vendidas e contempladas no mês, grupos ativos e taxa de administração. Dicionário: <code>Significado_dos_campos_e_metricas.xlsx</code>, no próprio zip.</li>
+</ul>
+
+<h2 id="limitacoes">Limitações</h2>
+<div class="callout warn">
+<ul>
+  <li>O alvo é um estoque (parcela das cotas contempladas em atraso), não um fluxo de novos inadimplentes nem perda em reais; os dados contam cotas, não valores.</li>
+  <li>A taxa é muito persistente: os modelos ganham pouco da persistência, e boosting e linear empatam dentro do ruído. A versão do boosting com segmento categórico (a especificação registrada) foi trocada por variáveis 0/1 porque o SHAP não a explica corretamente; a original segue reportada (%%RMSE_HGBCAT%% p.p.).</li>
+  <li>Não há dado público de contemplação por lance contra sorteio, nem dados por cotista; tudo é agregado por administradora × segmento.</li>
+  <li>%%N_INC%% linhas mensais violam a identidade de cotas e foram excluídas; o Banco Central pode republicar arquivos e mudar números.</li>
+  <li>O ranking é resultado de modelo, não opinião de crédito, e as associações são descritivas, não causais.</li>
+</ul>
+<p>Lista completa no <a href="%%GITHUB%%#limitations">README</a>.</p>
+</div>
+
+<h2 id="referencias">Referências</h2>
+<ul>
+  <li>JAMES, G.; WITTEN, D.; HASTIE, T.; TIBSHIRANI, R.; TAYLOR, J., 2023. <em>An Introduction to Statistical Learning: with Applications in Python</em>. Springer.</li>
+  <li>TIBSHIRANI, R., 1996. Regression shrinkage and selection via the lasso. <em>Journal of the Royal Statistical Society, Series B</em>, 58(1).</li>
+  <li>FRIEDMAN, J. H., 2001. Greedy function approximation: a gradient boosting machine. <em>Annals of Statistics</em>, 29(5).</li>
+  <li>LUNDBERG, S. M.; LEE, S.-I., 2017. A unified approach to interpreting model predictions. <em>Advances in Neural Information Processing Systems 30</em>.</li>
+</ul>
+
+<footer class="page">
+  <p>Todos os dados são públicos. Código sob licença MIT. Construído com assistência de IA (Claude); o autor definiu as perguntas e conduziu o trabalho.</p>
+</footer>
+</main>
+
+<script type="application/json" id="data">%%DATA%%</script>
+<script>
+(function () {
+  "use strict";
+  var D = JSON.parse(document.getElementById("data").textContent);
+  var NS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs, parent) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function br(x, d) { return x.toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d }); }
+  function pc(x, d) { return br(100 * x, d === undefined ? 1 : d) + "%"; }
+  function lin(d0, d1, r0, r1) { return function (v) { return r0 + (v - d0) / (d1 - d0) * (r1 - r0); }; }
+  function ticks(lo, hi, n) {
+    var step = Math.pow(10, Math.floor(Math.log10((hi - lo) / n))), err = (hi - lo) / n / step;
+    if (err >= 5) step *= 5; else if (err >= 2) step *= 2;
+    var out = []; for (var v = Math.ceil(lo / step) * step; v <= hi + 1e-12; v += step) out.push(+v.toFixed(10));
+    return out;
+  }
+  function tipFor(box) {
+    var t = document.createElement("div"); t.className = "tip"; t.hidden = true; box.appendChild(t); return t;
+  }
+  function place(tip, box, x, y) {
+    var bw = box.clientWidth, tw = tip.offsetWidth;
+    tip.style.left = Math.max(0, Math.min(bw - tw, x + 14)) + "px";
+    tip.style.top = Math.max(0, y - 10) + "px";
+  }
+  function svgPoint(svg, ev) {
+    var r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+    return { x: (ev.clientX - r.left) * vb.width / r.width, y: (ev.clientY - r.top) * vb.height / r.height,
+             px: ev.clientX - r.left, py: ev.clientY - r.top };
+  }
+
+  // ------------------------------------------------------------------ panel 1: rates over time
+  var segSel = document.getElementById("segSel");
+  [1, 2, 3, 4, 5, 6].forEach(function (s) {
+    var o = document.createElement("option"); o.value = s; o.textContent = D.segs[s]; segSel.appendChild(o);
+  });
+  segSel.value = "3";
+  function drawRates() {
+    var s = segSel.value, box = document.getElementById("c1");
+    box.innerHTML = "";
+    var W = 900, H = 330, m = { l: 48, r: 150, t: 12, b: 30 };
+    var a = D.rates[s], b = D.rates["0"], n = D.quarters.length;
+    var hi = 0; a.concat(b).forEach(function (v) { if (v !== null && v > hi) hi = v; });
+    hi = Math.ceil(hi * 100 / 2) * 2 / 100 + 0.01;
+    var x = lin(0, n - 1, m.l, W - m.r), y = lin(0, hi, H - m.b, m.t);
+    var svg = el("svg", { viewBox: "0 0 " + W + " " + H, role: "img",
+      "aria-label": "Taxa de inadimplência dos contemplados, " + D.segs[s] + " e todos os segmentos" }, box);
+    ticks(0, hi, 5).forEach(function (v) {
+      el("line", { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), "class": v === 0 ? "base" : "grid" }, svg);
+      el("text", { x: m.l - 8, y: y(v) + 4, "text-anchor": "end" }, svg).textContent = br(100 * v, 0) + "%";
+    });
+    D.quarters.forEach(function (q, i) {
+      if (q.slice(-1) === "1" && (+q.slice(0, 4)) % 2 === 1) {
+        el("text", { x: x(i), y: H - 8, "text-anchor": "middle" }, svg).textContent = q.slice(0, 4);
+      }
+    });
+    function path(vals) {
+      var d = ""; vals.forEach(function (v, i) { if (v === null) return; d += (d ? "L" : "M") + x(i).toFixed(1) + "," + y(v).toFixed(1); });
+      return d;
+    }
+    el("path", { d: path(b), "class": "series", stroke: "var(--ink-3)", "stroke-dasharray": "5 4" }, svg);
+    el("path", { d: path(a), "class": "series", stroke: "var(--s1)" }, svg);
+    var la = a[n - 1], lb = b[n - 1];
+    var ya = y(la), yb = y(lb); if (Math.abs(ya - yb) < 16) { if (ya < yb) { ya -= 8; yb += 8; } else { ya += 8; yb -= 8; } }
+    el("text", { x: x(n - 1) + 8, y: ya + 4, "class": "lab" }, svg).textContent = D.segs[s].split(" ")[0] + " " + pc(la);
+    el("text", { x: x(n - 1) + 8, y: yb + 4, "class": "lab" }, svg).textContent = "Todos " + pc(lb);
+    var cross = el("line", { y1: m.t, y2: H - m.b, "class": "cross", visibility: "hidden" }, svg);
+    var dot = el("circle", { r: 4, fill: "var(--s1)", stroke: "var(--surface)", "stroke-width": 2, visibility: "hidden" }, svg);
+    var tip = tipFor(box);
+    el("rect", { x: m.l, y: m.t, width: W - m.r - m.l, height: H - m.t - m.b, fill: "transparent" }, svg);
+    svg.addEventListener("pointermove", function (ev) {
+      var p = svgPoint(svg, ev), i = Math.round((p.x - m.l) / (W - m.r - m.l) * (n - 1));
+      if (i < 0 || i >= n) { return; }
+      cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("visibility", "visible");
+      if (a[i] !== null) { dot.setAttribute("cx", x(i)); dot.setAttribute("cy", y(a[i])); dot.setAttribute("visibility", "visible"); }
+      tip.innerHTML = '<div class="t">' + D.qlabels[i] + '</div><div class="r"><span class="key" style="color:var(--s1)"></span>' +
+        D.segs[s] + ' <b>' + (a[i] === null ? "–" : pc(a[i])) + '</b></div><div class="r"><span class="key dash" style="color:var(--ink-3)"></span>Todos <b>' +
+        pc(b[i]) + '</b></div>';
+      tip.hidden = false; place(tip, box, p.px, p.py);
+    });
+    svg.addEventListener("pointerleave", function () { tip.hidden = true; cross.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); });
+    document.getElementById("leg1").innerHTML = '<span><span class="key" style="color:var(--s1)"></span>' + D.segs[s] +
+      '</span><span><span class="key dash" style="color:var(--ink-3)"></span>Todos os segmentos</span>';
+  }
+  segSel.addEventListener("change", drawRates);
+  drawRates();
+
+  // ------------------------------------------------------------------ panel 2: actual vs predicted
+  var modelSeg = document.getElementById("modelSeg"), curModel = D.best;
+  Object.keys(D.models).forEach(function (k) {
+    var b = document.createElement("button"); b.type = "button"; b.textContent = D.models[k]; b.dataset.m = k;
+    b.setAttribute("aria-pressed", k === curModel ? "true" : "false");
+    b.addEventListener("click", function () { curModel = k; drawScatter(); });
+    modelSeg.appendChild(b);
+  });
+  var T = D.test;
+  var hiS = 0; T.y.forEach(function (v) { if (v > hiS) hiS = v; });
+  Object.keys(D.models).forEach(function (k) { T[k].forEach(function (v) { if (v > hiS) hiS = v; }); });
+  hiS = Math.min(1, Math.ceil(hiS * 10) / 10);
+  function drawScatter() {
+    Array.prototype.forEach.call(modelSeg.children, function (b) { b.setAttribute("aria-pressed", b.dataset.m === curModel ? "true" : "false"); });
+    var box = document.getElementById("c2"); box.innerHTML = "";
+    var W = 640, H = 460, m = { l: 52, r: 16, t: 12, b: 44 };
+    var x = lin(0, hiS, m.l, W - m.r), y = lin(0, hiS, H - m.b, m.t);
+    var svg = el("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Previsto contra realizado, " + D.models[curModel] }, box);
+    svg.style.maxWidth = "640px";
+    ticks(0, hiS, 5).forEach(function (v) {
+      el("line", { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), "class": v === 0 ? "base" : "grid" }, svg);
+      el("text", { x: m.l - 8, y: y(v) + 4, "text-anchor": "end" }, svg).textContent = br(100 * v, 0) + "%";
+      el("text", { x: x(v), y: H - m.b + 18, "text-anchor": "middle" }, svg).textContent = br(100 * v, 0) + "%";
+    });
+    el("text", { x: (m.l + W - m.r) / 2, y: H - 6, "text-anchor": "middle" }, svg).textContent = "Realizado no trimestre de teste";
+    el("text", { x: 14, y: (m.t + H - m.b) / 2, "text-anchor": "middle", transform: "rotate(-90 14 " + (m.t + H - m.b) / 2 + ")" }, svg).textContent = "Previsto";
+    el("line", { x1: x(0), y1: y(0), x2: x(hiS), y2: y(hiS), "class": "diag" }, svg);
+    var p = T[curModel], g = el("g", {}, svg);
+    for (var i = 0; i < T.y.length; i++) el("circle", { cx: x(T.y[i]).toFixed(1), cy: y(p[i]).toFixed(1), r: 4, "class": "pt" }, g);
+    var tip = tipFor(box), on = null;
+    svg.addEventListener("pointermove", function (ev) {
+      var q = svgPoint(svg, ev), best = -1, bd = 400;
+      for (var i = 0; i < T.y.length; i++) {
+        var dx = x(T.y[i]) - q.x, dy = y(p[i]) - q.y, d2 = dx * dx + dy * dy; if (d2 < bd) { bd = d2; best = i; }
+      }
+      if (on) on.classList.remove("on");
+      if (best < 0) { tip.hidden = true; return; }
+      on = g.children[best]; on.classList.add("on");
+      tip.innerHTML = '<div class="t">' + T.n[best] + ' · ' + D.segs[T.s[best]] + ' · ' + T.q[best].slice(-1) + 'º tri/' + T.q[best].slice(0, 4) +
+        '</div><div class="r">Realizado <b>' + pc(T.y[best]) + '</b></div><div class="r">Previsto <b>' + pc(p[best]) + '</b></div>';
+      tip.hidden = false; place(tip, box, q.px, q.py);
+    });
+    svg.addEventListener("pointerleave", function () { tip.hidden = true; if (on) on.classList.remove("on"); });
+    var M = D.metrics[curModel];
+    document.getElementById("stat2").innerHTML = "<b>" + D.models[curModel] + "</b>: RMSE " + br(M.rmse, 2) + " p.p. · MAE " +
+      br(M.mae, 2) + " p.p. · Spearman " + br(M.sp, 2) + " · acerta " + pc(M.cap, 0) + " do decil mais arriscado";
+  }
+  drawScatter();
+
+  // ------------------------------------------------------------------ panel 3: importance + lookup
+  function hbars(box, rows, opt) {
+    box.innerHTML = "";
+    var W = 640, bh = 22, gap = 6, m = { l: opt.left, r: 64, t: 6, b: 24 };
+    var H = m.t + m.b + rows.length * (bh + gap);
+    var lo = Math.min(0, Math.min.apply(null, rows.map(function (r) { return r.v; })));
+    var hi = Math.max(0, Math.max.apply(null, rows.map(function (r) { return r.v; })));
+    if (hi === lo) hi = lo + 1;
+    var x = lin(lo, hi, m.l, W - m.r);
+    var svg = el("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": opt.aria }, box);
+    rows.forEach(function (r, i) {
+      var y0 = m.t + i * (bh + gap), x0 = x(Math.min(0, r.v)), w = Math.max(1, Math.abs(x(r.v) - x(0)));
+      el("text", { x: m.l - 8, y: y0 + bh / 2 + 4, "text-anchor": "end" }, svg).textContent = r.label;
+      el("rect", { x: x0, y: y0, width: w, height: bh, rx: 3, fill: r.v >= 0 ? opt.pos : opt.neg }, svg);
+      var tx = r.v >= 0 ? x(r.v) + 6 : x(r.v) - 6;
+      el("text", { x: tx, y: y0 + bh / 2 + 4, "text-anchor": r.v >= 0 ? "start" : "end", "class": "lab" }, svg).textContent = r.txt;
+    });
+    el("line", { x1: x(0), x2: x(0), y1: m.t - 2, y2: H - m.b + 2, "class": "base" }, svg);
+    el("text", { x: (m.l + W - m.r) / 2, y: H - 6, "text-anchor": "middle" }, svg).textContent = opt.axis;
+  }
+  hbars(document.getElementById("c3"), D.imp.slice(0, 10).map(function (r) {
+    return { label: r.f, v: r.shap, txt: br(r.shap, 2) };
+  }), { left: 230, pos: "var(--s1)", neg: "var(--s1)", axis: "média do |SHAP|, p.p. (boosting)", aria: "Importância das variáveis no boosting" });
+
+  var cellSel = document.getElementById("cellSel");
+  D.cells.forEach(function (c, i) {
+    var o = document.createElement("option"); o.value = i; o.textContent = c.r + ". " + c.n + " · " + D.segs[c.s]; cellSel.appendChild(o);
+  });
+  function drawCell() {
+    var c = D.cells[+cellSel.value];
+    document.getElementById("cellHead").innerHTML = "Previsto para 2º tri/2026: <b>" + pc(c.p) + "</b><br>Atual (1º tri/2026): " +
+      pc(c.now) + " · " + c.c.toLocaleString("pt-BR") + " cotas contempladas · posição " + c.r + " de " + D.cells.length +
+      "<br>Média do modelo: " + pc(D.base);
+    hbars(document.getElementById("c4"), c.d.map(function (d) {
+      return { label: d[0], v: d[1], txt: (d[1] >= 0 ? "+" : "−") + br(Math.abs(d[1]), 2) };
+    }), { left: 230, pos: "var(--s2)", neg: "var(--s1)", axis: "contribuição para a previsão, p.p.", aria: "Contribuições das variáveis" });
+  }
+  cellSel.addEventListener("change", drawCell);
+  drawCell();
+})();
+</script>
+</body>
+</html>

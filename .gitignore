@@ -1,0 +1,10 @@
+# raw downloads and intermediate files are re-created by run_all.py
+data/raw/
+data/processed/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+*.part
+# page screenshots from the browser check
+site/preview-*.png

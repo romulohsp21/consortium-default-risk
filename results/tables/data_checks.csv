@@ -1,0 +1,12 @@
+,value
+rows,120508
+months,137
+administrators,194
+duplicates,0
+identity_max_gap,220608
+identity_rows_gap_gt1,438
+negative_counts,0
+contemp_def_gt_contemp,3
+noncontemp_def_gt_noncontemp,2
+inconsistent_rows,222
+segments,"[1, 2, 3, 4, 5, 6]"
